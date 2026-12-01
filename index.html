@@ -1,1196 +1,810 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dhimant Khuttan</title>
+  <meta name="description" content="Dhimant Khuttan — Robotics Engineering PhD student. 3D Gaussian Splatting, multi-modal scene understanding, multi-robot autonomy.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="img/me.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08090b;
+      --surface: #0f1114;
+      --line: #1c2026;
+      --line-strong: #2a3038;
+      --text: #e6e8eb;
+      --muted: #8a929c;
+      --dim: #5a626c;
+      --accent: #3cffa0;
+      --accent-soft: rgba(60, 255, 160, 0.12);
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --sans: "Inter", system-ui, sans-serif;
+      --max: 960px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.65 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      /* faint engineering grid */
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 64px 64px;
+      background-position: -1px -1px;
+      background-attachment: fixed;
+    }
+    body::before { /* fade the grid toward edges */
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+      background: radial-gradient(ellipse at 50% 0%, transparent 0%, var(--bg) 70%);
+    }
+    a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line-strong); transition: color .15s, border-color .15s; }
+    a:hover { color: var(--accent); border-color: var(--accent); }
+    .mono { font-family: var(--mono); }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 
-    <title>Dhimant Khuttan</title>
-    <meta content="" name="description" />
-    <meta content="" name="keywords" />
+    /* ---------- status bar ---------- */
+    .status {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(8, 9, 11, 0.8); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      font: 12px/1 var(--mono); color: var(--muted); letter-spacing: .04em;
+    }
+    .status .wrap { display: flex; align-items: center; gap: 20px; height: 44px; }
+    .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 2.4s ease-in-out infinite; }
+    .status .id { display: flex; align-items: center; gap: 10px; color: var(--text); }
+    .status nav { margin-left: auto; display: flex; gap: 18px; }
+    .status nav a { border: 0; color: var(--muted); text-transform: uppercase; }
+    .status nav a:hover { color: var(--accent); }
+    .status .coords { color: var(--dim); }
+    @keyframes pulse { 50% { opacity: .35; } }
 
-    <!-- Favicons -->
-    <link href="assets/img/face.jpg" rel="icon">
+    /* ---------- hero ---------- */
+    .hero { padding: 72px 0 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+    .tag { font: 12px/1 var(--mono); color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+    h1 { font-size: clamp(36px, 6vw, 56px); font-weight: 600; letter-spacing: -.02em; line-height: 1.05; margin: 16px 0 12px; }
+    .role { color: var(--muted); font-size: 18px; margin-bottom: 20px; }
+    .bio { color: #c4c9cf; margin-bottom: 28px; }
+    .bio strong { color: var(--text); font-weight: 500; }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      font: 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em;
+      padding: 10px 14px; border: 1px solid var(--line-strong); color: var(--muted); background: var(--surface);
+    }
+    .btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 
-    <!-- Google Fonts -->
-    <link
-      href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i"
-      rel="stylesheet"
-    />
+    /* bracketed frame */
+    .frame { position: relative; padding: 10px; }
+    .frame::before, .frame::after {
+      content: ""; position: absolute; width: 18px; height: 18px; border: 1px solid var(--accent); pointer-events: none;
+    }
+    .frame::before { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+    .frame::after { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+    .viz { position: relative; aspect-ratio: 1 / 1; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+    .viz canvas { width: 100%; height: 100%; display: block; }
+    .viz .hud { position: absolute; font: 10px/1.5 var(--mono); color: var(--dim); letter-spacing: .05em; pointer-events: none; }
+    .viz .hud.tl { top: 10px; left: 12px; }
+    .viz .hud.br { bottom: 10px; right: 12px; text-align: right; }
+    .viz .hud b { color: var(--accent); font-weight: 400; }
 
-    <!-- Vendor CSS Files -->
-    <link href="assets/vendor/aos/aos.css" rel="stylesheet" />
-    <link
-      href="assets/vendor/bootstrap/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link href="assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet" />
-    <link href="assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet" />
-    <!-- Template Main CSS File -->
-    <link href="assets/css/style.css" rel="stylesheet" />
-  </head>
+    /* ---------- sections ---------- */
+    section { padding: 56px 0; border-top: 1px solid var(--line); }
+    .sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 28px; }
+    .sec-head .num { font: 12px/1 var(--mono); color: var(--accent); }
+    .sec-head h2 { font: 500 13px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text); }
+    .sec-head::after { content: ""; flex: 1; height: 1px; background: var(--line); align-self: center; }
 
-  <body>
-    <!-- ======= Mobile nav toggle button ======= -->
-    <i class="bx bx-menu mobile-nav-toggle d-xl-none"></i>
+    /* news */
+    .news { list-style: none; display: grid; gap: 12px; }
+    .news li { display: grid; grid-template-columns: 96px 1fr; gap: 16px; }
+    .news time { font: 13px/1.65 var(--mono); color: var(--dim); }
 
-    <!-- ======= Header ======= -->
-    <header id="header">
-      <div class="d-flex flex-column">
-        <div class="profile">
-          <img loading="lazy"
-            src="assets/img/face.jpg"
-            alt=""
-            class="img-fluid rounded-circle"
-          />
-          <h1 class="text-light"><a href="index.html">Dhimant </a></h1>
-          <div class="social-links mt-3 text-center">
-            <a href="#" class="facebook"><i class="bx bxl-facebook"></i></a>
-            <a href="#" class="instagram"><i class="bx bxl-instagram"></i></a>
-            <a href="#" class="google-plus"><i class="bx bxl-skype"></i></a>
-            <a href="#" class="linkedin"><i class="bx bxl-linkedin"></i></a>
-          </div>
-        </div>
+    /* research themes */
+    .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .theme { background: var(--bg); padding: 24px; }
+    .theme .k { font: 11px/1 var(--mono); color: var(--dim); margin-bottom: 14px; }
+    .theme h3 { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
+    .theme p { color: var(--muted); font-size: 14px; }
+    .pipeline { margin-top: 16px; font: 12px/1.6 var(--mono); color: var(--dim); text-align: center; }
+    .pipeline span { color: var(--accent); }
 
-        <nav id="navbar" class="nav-menu navbar">
-          <ul>
-            <li>
-              <a href="#hero" class="nav-link scrollto active"
-                ><i class="bx bx-home"></i> <span>Home</span></a
-              >
-            </li>
-            <li>
-              <a href="#about" class="nav-link scrollto"
-                ><i class="bx bx-user"></i> <span>About</span></a
-              >
-            </li>
-            <li>
-              <a href="#resume" class="nav-link scrollto"
-                ><i class="bx bx-file-blank"></i> <span>Resume</span></a
-              >
-            </li>
-            <li>
-              <a href="#publication" class="nav-link scrollto"
-                ><i class="bx bx-pen"></i> <span>Publications</span></a
-              >
-            </li>
-            <li>
-              <a href="#projects" class="nav-link scrollto"
-                ><i class="bx bx-code-alt"></i>
-                <span>Research Projects</span></a
-              >
-            </li>
-            <li>
-              <a href="#hobby-projects" class="nav-link scrollto"
-                ><i class="bx bx-terminal"></i> <span>Hobby Projects</span></a
-              >
-            </li>
-            <li>
-              <a href="#school-projects" class="nav-link scrollto"
-                ><i class="bx bx-book"></i> <span>School Projects</span></a
-              >
-            </li>
-            <li>
-              <a href="#contact" class="nav-link scrollto"
-                ><i class="bx bx-envelope"></i> <span>Contact</span></a
-              >
-            </li>
-          </ul>
-        </nav>
-        <!-- .nav-menu -->
-      </div>
-    </header>
-    <!-- End Header -->
+    /* publications */
+    .pub { display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding: 20px 0; border-bottom: 1px dashed var(--line); }
+    .pub:last-child { border-bottom: 0; }
+    .pub .thumb { aspect-ratio: 16 / 10; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; font: 11px var(--mono); color: var(--dim); }
+    .pub .thumb img, .pub .thumb video { width: 100%; height: 100%; object-fit: cover; filter: grayscale(.4) brightness(.85); transition: filter .25s; }
+    .pub:hover .thumb img, .pub:hover .thumb video { filter: none; }
+    .pub h3 { font-size: 16px; font-weight: 500; line-height: 1.4; margin-bottom: 6px; }
+    .pub .authors { color: var(--muted); font-size: 14px; }
+    .pub .authors b { color: var(--text); font-weight: 500; }
+    .pub .venue { font: 12px/1 var(--mono); color: var(--accent); margin: 10px 0; display: inline-block; padding: 5px 8px; background: var(--accent-soft); }
+    .pub .plinks { display: flex; gap: 14px; font: 12px var(--mono); }
+    .pub .plinks a { color: var(--muted); }
 
-    <!-- ======= Hero Section ======= -->
-    <section
-      id="hero"
-      class="d-flex flex-column justify-content-center align-items-center"
-    >
-    <div id="particles-bg"></div>
-      <div class="hero-container">
+    /* projects */
+    .projects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .card { border: 1px solid var(--line); background: var(--surface); transition: border-color .2s, transform .2s; }
+    .card { display: block; }
+    .card:hover { border-color: var(--line-strong); color: var(--text); transform: translateY(-2px); }
+    .card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-bottom: 1px solid var(--line); filter: grayscale(.5) brightness(.8); transition: filter .25s; }
+    .card:hover img { filter: none; }
+    .card .body { padding: 16px 18px 18px; }
+    .card .meta { font: 11px/1 var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+    .card h3 { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+    .card p { font-size: 14px; color: var(--muted); }
+
+    /* ---------- robotics layer ---------- */
+    .status .clock { color: var(--dim); }
+    .status .bat { display: inline-flex; gap: 2px; vertical-align: middle; margin-left: 6px; }
+    .status .bat i { width: 4px; height: 9px; background: var(--accent); opacity: .8; }
+    .status .bat i:last-child { opacity: .2; }
+
+    .boot { font: 11px/1.7 var(--mono); color: var(--dim); margin-bottom: 22px; min-height: 6.8em; }
+    .boot .ok { color: var(--accent); }
+    .cursor::after { content: "▌"; color: var(--accent); animation: blink 1s steps(1) infinite; margin-left: 2px; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ruler ticks along the viz frame */
+    .viz::before, .viz::after { content: ""; position: absolute; pointer-events: none; z-index: 1; }
+    .viz::before { top: 0; left: 0; right: 0; height: 6px;
+      background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 16px); }
+    .viz::after { top: 0; bottom: 0; right: 0; width: 6px;
+      background: repeating-linear-gradient(180deg, var(--line-strong) 0 1px, transparent 1px 16px); }
+    .viz .hud.bl { bottom: 10px; left: 12px; }
+
+    .modes { position: absolute; top: 12px; right: 16px; display: flex; gap: 4px; z-index: 2; }
+    .modes button { font: 10px/1 var(--mono); letter-spacing: .06em; padding: 5px 7px; cursor: pointer;
+      background: rgba(8, 9, 11, .7); border: 1px solid var(--line-strong); color: var(--dim); transition: color .15s, border-color .15s; }
+    .modes button:hover { color: var(--text); }
+    .modes button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+    .modes button:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+    .sec-head .topic { order: 3; font: 11px/1 var(--mono); color: var(--dim); }
+
+    /* node graph pipeline (rqt_graph style) */
+    .graph { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0; margin-top: 22px; font: 11px/1 var(--mono); }
+    .graph .node { border: 1px solid var(--line-strong); background: var(--surface); padding: 8px 12px; color: var(--muted); position: relative; }
+    .graph .node.hot { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .graph .edge { width: 28px; height: 1px; background: var(--line-strong); position: relative; overflow: hidden; }
+    .graph .edge::after { content: ""; position: absolute; top: 0; left: -8px; width: 8px; height: 1px; background: var(--accent);
+      animation: flow 1.6s linear infinite; }
+    @keyframes flow { to { left: 100%; } }
+
+    /* targeting brackets on hover */
+    .lock { position: relative; }
+    .lock::before, .lock::after { content: ""; position: absolute; width: 12px; height: 12px; border: 1px solid var(--accent);
+      opacity: 0; transition: opacity .2s, inset .2s; pointer-events: none; z-index: 2; }
+    .lock::before { top: 6px; left: 6px; border-right: 0; border-bottom: 0; }
+    .lock::after { bottom: 6px; right: 6px; border-left: 0; border-top: 0; }
+    .pub:hover .lock::before, .card:hover .lock::before { top: -4px; left: -4px; opacity: 1; }
+    .pub:hover .lock::after, .card:hover .lock::after { bottom: -4px; right: -4px; opacity: 1; }
+    .card .lock { display: block; }
+
+    footer { border-top: 1px solid var(--line); padding: 28px 0 48px; font: 12px var(--mono); color: var(--dim); }
+    footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+    /* ---------- talks ---------- */
+    .featured { margin-bottom: 36px; }
+    .shot { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--line); background: var(--surface); cursor: zoom-in; overflow: hidden; }
+    .shot img { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; display: block; }
+    .shot .ir { position: absolute; inset: 0; height: 100%; filter: url(#ironbow); transition: opacity .5s; }
+    .shot:hover .ir, .shot:focus-visible .ir { opacity: 0; }
+    .shot .cap, .shot .mode { position: absolute; font: 11px/1 var(--mono); padding: 6px 8px; background: rgba(8, 9, 11, .75); }
+    .shot .cap { left: 12px; bottom: 12px; color: var(--text); }
+    .shot .cap b { color: var(--accent); font-weight: 400; }
+    .shot .mode { right: 12px; top: 12px; color: #ffb35c; transition: color .3s; }
+    .shot .mode::after { content: "thermal · hover for rgb"; }
+    .shot:hover .mode { color: var(--accent); }
+    .shot:hover .mode::after { content: "rgb"; }
+    .featured h3 { font-size: 18px; font-weight: 500; margin: 16px 0 4px; }
+    .featured p { color: var(--muted); font-size: 14px; }
+
+    .talks { list-style: none; position: relative; }
+    .talks::before { content: ""; position: absolute; left: 5px; top: 8px; bottom: 24px; width: 1px; background: var(--line-strong); }
+    .talk { display: grid; grid-template-columns: 84px 1fr 168px; gap: 20px; padding: 0 0 30px 30px; position: relative; }
+    .talk::before { content: ""; position: absolute; left: 0; top: 5px; width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--accent); background: var(--bg); }
+    .talk.upcoming::before { background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: pulse 2.4s ease-in-out infinite; }
+    .talk time { font: 13px/1.6 var(--mono); color: var(--dim); }
+    .talk h3 { font-size: 16px; font-weight: 500; line-height: 1.4; margin: 8px 0 4px; }
+    .talk .where { color: var(--muted); font-size: 14px; }
+    .talk .where .loc { font: 12px var(--mono); color: var(--dim); margin-left: 6px; }
+    .talk .plinks { display: flex; gap: 14px; font: 12px var(--mono); margin-top: 8px; }
+    .talk .plinks a { color: var(--muted); }
+    .badge { display: inline-block; font: 11px/1 var(--mono); padding: 4px 7px; border: 1px solid var(--line-strong); color: var(--muted); margin-right: 6px; }
+    .badge.invited { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+    .badge.soon { color: #4cc9f0; border-color: rgba(76, 201, 240, .5); }
+    .talk .thumb { aspect-ratio: 16 / 10; border: 1px dashed var(--line-strong); background: var(--surface); display: grid; place-items: center;
+      font: 11px var(--mono); color: var(--dim); overflow: hidden; padding: 0; }
+    .talk .thumb img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(.4) brightness(.85); transition: filter .25s; }
+    .talk:hover .thumb img { filter: none; }
+    button.thumb { cursor: zoom-in; border-style: solid; border-color: var(--line); }
+
+    .lightbox { margin: auto; border: 1px solid var(--line-strong); background: var(--bg); padding: 0; max-width: min(92vw, 1100px); }
+    .lightbox::backdrop { background: rgba(4, 5, 6, .85); backdrop-filter: blur(4px); }
+    .lightbox img { display: block; max-width: 100%; max-height: 80vh; }
+    .lightbox p { font: 12px var(--mono); color: var(--muted); padding: 10px 14px; }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 820px) {
+      .talk { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+      .talk .thumb { max-width: 320px; margin-top: 8px; }
+      .shot img { aspect-ratio: 16 / 10; }
+      .hero { grid-template-columns: 1fr; padding-top: 40px; }
+      .themes { grid-template-columns: 1fr; }
+      .projects { grid-template-columns: 1fr; }
+      .pub { grid-template-columns: minmax(0, 1fr); }
+      .pub > *, .talk > * { min-width: 0; }
+      .status .coords, .status .clock { display: none; }
+      .graph .edge { width: 14px; }
+    }
+    @media (max-width: 520px) {
+      .wrap { padding: 0 16px; }
+      .status nav { gap: 12px; }
+      .status .id span.full { display: none; }
+      .news li { grid-template-columns: 1fr; gap: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .talk.upcoming::before, .status .dot, .cursor::after, .graph .edge::after { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== status bar ===== -->
+  <header class="status">
+    <div class="wrap">
+      <div class="id"><i class="dot"></i><span>DK<span class="full"> // ONLINE</span></span></div>
+      <span class="coords">UCSC · 36.99°N 122.06°W</span>
+      <span class="clock" id="clock">UTC --:--:--</span>
+      <span class="coords">PWR<span class="bat"><i></i><i></i><i></i><i></i><i></i></span></span>
+      <nav>
+        <a href="#research">Research</a>
+        <a href="#publications">Papers</a>
+        <a href="#talks">Talks</a>
+        <a href="#projects">Projects</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- ===== hero ===== -->
+    <div class="hero">
+      <div>
+        <div class="boot" id="boot" aria-hidden="true"></div>
+        <div class="tag">// Robotics PhD · Year 3</div>
         <h1>Dhimant Khuttan</h1>
-        <p>
-          I am a
-          <span
-            class="typed"
-            data-typed-items="Researcher, Robotics Engineer, Systems Engineer, Athlete, Artist"
-          ></span>
+        <p class="role">Scene understanding for robot teams.</p>
+        <p class="bio">
+          I'm a PhD student in Robotics Engineering at <strong>UC Santa Cruz</strong><!-- TODO: advisor + lab, e.g. ", advised by Prof. X in the Y Lab" -->.
+          My research builds <strong>multi-modal 3D Gaussian Splatting</strong> representations that
+          go beyond visual appearance, encoding semantics, language and other sensing modalities, and uses them
+          for <strong>multi-robot autonomy and navigation</strong>.
+          Before my PhD, I was a Systems Engineer working on ADAS at Magna Electronics.
         </p>
+        <div class="links">
+          <a class="btn" href="mailto:dkhuttan@ucsc.edu">Email</a>
+          <a class="btn" href="#">CV</a>              <!-- TODO -->
+          <a class="btn" href="#">Scholar</a>         <!-- TODO -->
+          <a class="btn" href="#">GitHub</a>          <!-- TODO -->
+          <a class="btn" href="#">LinkedIn</a>        <!-- TODO -->
+        </div>
+      </div>
+
+      <!-- Swap this canvas for a real splat viewer of your own scene later -->
+      <div class="frame">
+        <div class="viz">
+          <canvas id="splat" aria-label="Animated point cloud with robots navigating"></canvas>
+          <div class="hud tl">SCENE · 3DGS · <b id="mode">RGB</b><br>N_GAUSS <b id="ng">0</b></div>
+          <div class="modes" role="group" aria-label="Sensor modality">
+            <button data-m="rgb" aria-pressed="true">RGB</button>
+            <button data-m="thermal" aria-pressed="false">THERMAL</button>
+            <button data-m="lidar" aria-pressed="false">LIDAR</button>
+          </div>
+          <div class="hud br">UAV <b>1</b> · UGV <b>2</b> · LINK <b>OK</b><br>FRAME <b id="fr">0</b></div>
+          <div class="hud bl" id="cur">X +0.00  Z +0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== news ===== -->
+    <section id="news">
+      <div class="sec-head"><span class="num">01</span><h2>News</h2><span class="topic">/dk/news</span></div>
+      <ul class="news">
+        <li><time>2026.11</time><span>Placeholder: paper accepted at <a href="#">ICRA 2027</a>. <!-- TODO --></span></li>
+        <li><time>2026.10</time><span>Gave an invited talk at the <a href="#">[Lab name]</a>, Stanford University. <!-- TODO --></span></li>
+        <li><time>2026.06</time><span>Placeholder: summer research internship at <a href="#">Company</a>. <!-- TODO --></span></li>
+        <li><time>2026.04</time><span>Presented at the <a href="#">[Symposium name]</a>. <!-- TODO --></span></li>
+        <li><time>2025.09</time><span>Placeholder: advanced to candidacy. <!-- TODO --></span></li>
+        <li><time>2023.12</time><span>Presented laser-injection defense work at <a href="https://wifs2023.fau.de/">IEEE WIFS 2023</a>.</span></li>
+      </ul>
+    </section>
+
+    <!-- ===== research ===== -->
+    <section id="research">
+      <div class="sec-head"><span class="num">02</span><h2>Research</h2><span class="topic">/dk/research</span></div>
+      <div class="themes">
+        <div class="theme">
+          <div class="k">[A] REPRESENT</div>
+          <h3>Multi-modal Gaussian Splatting</h3>
+          <p>Scene representations that fuse RGB, depth, semantics and language into one 3DGS map.</p>
+        </div>
+        <div class="theme">
+          <div class="k">[B] UNDERSTAND</div>
+          <h3>Beyond-visual scene understanding</h3>
+          <p>Querying splats for objects, affordances and traversability, not just novel views.</p>
+        </div>
+        <div class="theme">
+          <div class="k">[C] ACT</div>
+          <h3>Multi-robot autonomy</h3>
+          <p>Shared splat maps as the world model for coordinated exploration and navigation.</p>
+        </div>
+      </div>
+      <div class="graph" aria-label="Pipeline: sensors to gaussians to semantics to planner to robots">
+        <span class="node">/sensors</span><span class="edge"></span>
+        <span class="node hot">/gaussians</span><span class="edge"></span>
+        <span class="node">/semantics</span><span class="edge"></span>
+        <span class="node">/planner</span><span class="edge"></span>
+        <span class="node hot">/robot_{1..n}</span>
       </div>
     </section>
-    <!-- End Hero -->
 
-    <main id="main">
-      <!-- ======= About Section ======= -->
-      <section id="about" class="about">
-        <div class="container">
-          <div class="section-title">
-            <h2>About</h2>
-          </div>
+    <!-- ===== publications ===== -->
+    <section id="publications">
+      <div class="sec-head"><span class="num">03</span><h2>Publications</h2><span class="topic">/dk/publications</span></div>
 
-          <div class="row">
-            <div class="col-lg-4" data-aos="fade-right">
-              <img loading="lazy" src="assets/img/profile-img.jpg" class="img-fluid" alt="" />
-            </div>
-            <div class="col-lg-8 pt-4 pt-lg-0 content" data-aos="fade-left">
-              <h3>Researcher &amp; Robotics Engineer</h3>
-              <p class="justify-text">
-                Currently, I am working at Magna Electronics as a Systems Engineer in the domain of
-                Advanced Driver Assistance Systems (ADAS) features with the
-                Functional Safety and Systems team. I received my Bachelor's of
-                Science Degree in Robotics Engineering from the University of
-                Michigan - Dearborn, where I am still working as a Research
-                Assistant under an esteemed professor working towards several
-                research projects related to automotive cybesecurity at the Information Systems, Security, and Forensics Lab with a great team of accomplished PhD students
-              </p>
-              <p><a href="https://issf.umd.umich.edu/" target="_blank">ISSF Reserach Lab</a> - click here for the research lab website</p>
-              <p></p>
-              <div class="row">
-                <div class="col-lg-6">
-                  <ul>
-                    <li>
-                      <i class="bx bx-chevron-right"></i>
-                      <strong>Graduation:</strong> <span>Winter 2022</span>
-                    </li>
-                    <li>
-                      <i class='bx bx-chevron-right' ></i>
-                      <strong>Phone:</strong> <span>+1 313 - 394 - 9140</span>
-                    </li>
-                    <li>
-                      <i class='bx bx-chevron-right' ></i>
-                      <strong>Location:</strong> <span>Michigan, USA</span>
-                    </li>
-                  </ul>
-                </div>
-                <div class="col-lg-6">
-                  <ul>
-                    <li>
-                      <i class='bx bx-chevron-right' ></i> <strong>Age:</strong>
-                      <span>24</span>
-                    </li>
-                    <li>
-                      <i class='bx bx-chevron-right' ></i>
-                      <strong>Degree:</strong>
-                      <span>BSE in Robotics Engineering</span>
-                    </li>
-                    <li>
-                      <i class='bx bx-chevron-right' ></i>
-                      <strong>Email:</strong> <span><a href="mailto:dkhuttan@umich.edu">dkhuttan@umich.edu</a></span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-            <p> </p>
-            <h3>Inspiration</h3>
-            <p class="justify-text">In middle school, I joined a Robotics Club since when my interest in Robotics has just been rising. Getting my hands dirty from building working projects from scratch was my new addiction. Since then, I have always tried building new hobby projects which solve or help a person with their day-to-day activities. I competed at International Robotics Competitions for 2 straight years during high school, once at University of Washington - Seattle (UoW - Seattle) and the other at Singapore University of Technology & Design (SUTD) where I backed up 3rd position internationally.</p>
-            <p class="justify-text">Exploring University of Washington made me realize that I want to move to the US to be open to more opportunities. After getting accepted at the University of Michigan - Dearborn and starting my degree in Fall 2018, I wanted to explore more into research as it requires critical thinking and problem solving skills opening a new world to hands on experience which I already loved! Working as a Research Assistant made it clear to me that I should to pursue my career as a Researcher and work my way forward towards getting a PhD degree from a top school!</p>
-          </div>
+      <article class="pub">
+        <div class="thumb lock">TEASER.MP4</div>
+        <div>
+          <h3>Placeholder: Your 3DGS + Multi-Robot Paper Title</h3>
+          <div class="authors"><b>D. Khuttan</b>, Co-Author, Advisor</div>
+          <span class="venue">VENUE 2026</span>
+          <div class="plinks"><a href="#">[paper]</a><a href="#">[project]</a><a href="#">[code]</a><a href="#">[bibtex]</a></div>
         </div>
-      </section>
-      <!-- End About Section -->
+      </article>
 
-      <!-- ======= Resume Section ======= -->
-      <section id="resume" class="resume">
-        <div class="container">
-          <div class="section-title">
-            <h2>Resume</h2>
-          </div>
-
-          <div class="row">
-            <div class="col-lg-6" data-aos="fade-up">
-
-              <h3 class="resume-title">Education</h3>
-              <div class="resume-item">
-                <h4>Bachelor's of Science in Robotics Engineering</h4>
-                <h5>Fall 2018 - Winter 2022</h5>
-                <h4>University of Michigan - Dearborn</h4>
-                <p>
-                <ul>
-                  <li>With Distinction</li>
-                  <li>Department of Electrical and Computer Engineering</li>
-                  <li>Experential Honors Program</li>
-                  <li>Intelligent Systems Club</li>
-                  <li>Formula SAE</li>
-                </ul>
-                </p>
-              </div>
-
-              <h3 class="resume-title">Publications</h3>
-              <div class="resume-item">
-                <p>
-                <ul>
-                  <li><a href="https://wifs2023.fau.de/" target="_blank">“Protecting Voice-Controlled Devices against LASER Injection Attacks”</a>, IEEE Workshop on Information Forensics and Security (WIFS), Dec 2023 – <b>Accepted and will present at the conference</b></li>
-                  <li><a href="https://ieeexplore.ieee.org/abstract/document/9356417" target="_blank">“Physical Fingerprinting of Ultrasonic Sensor and Applications to Sensor Security”</a>, IEEE International Conference, Dependability in Sensor, Cloud, and Big Data Systems and Applications, Dec 2020</li>
-                  <li>“A Survey on State-of-the-Art Internet of Vehicles Security Techniques”, IJEER, 2021– Accepted</li>
-                  <li>"A Survey on State-of-the-Art Autonomous Vehicle Architecture, V2X Wireless Communication Networks, and Future Directions with 5G Evolution", SAE International Journal of Connected and Automated Vehicles, 2021 – Under review</li>
-                  <li>“Liability for the Damage Caused by Autonomous Vehicles”, IJCSN, 2021 – Under review</li>
-                </ul>
-                </p>
-              </div>
-              
-              <h3 class="resume-title">Technical and Professional Skills</h3>
-              <div class="resume-item">
-                <p>
-                <ul>
-                  <li>Matlab</li>
-                  <li>Simulink</li>
-                  <li>C & C++</li>
-                  <li>Arduino</li>
-                  <li>Raspberry Pi</li>
-                  <li>Machine Learning models</li>
-                  <li>AutoCAD</li>
-                  <li>CAN</li>
-                  <li>Python</li>
-                  <li>Google AIY Voice Hat</li>
-                  <li>Assembly Language</li>
-                  <li>Visual Studios</li>
-                  <li>ISO 26262</li>
-                </ul>
-                </p>
-              </div>
-
-              <h3 class="resume-title">Tehcnical Projects</h3>
-              <div class="resume-item">
-                <p>
-                I am really passionate about working on projects and solving real world problems. Below are some of the projects I have worked upon. Please feel free to reach out to me if you want to know more about any of my projects!
-                </p>
-              </div>
-
-
-            </div>
-
-            <div class="col-lg-6" data-aos="fade-up" data-aos-delay="100">
-              <h3 class="resume-title">Professional Experience</h3>
-              <div class="resume-item">
-                <h4>Magna Electronics</h4>
-                <h5>June 2022 - Present</h5>
-                <h4>Systems Engineer</h4>
-                <ul>
-                  <li>Contribute in development of self-driving Advanced Driver Assistance Systems (ADAS) features for an Electric Car</li>
-                  <li>Assist in building CANoe configuration for the ADAS ECU, Front Camera Module ECU, and Radars</li>
-                  <li>Make sure that all the ECUs satisfy the systems requirements</li>
-                  <li>Performed of vehicle level test cases for 300+ hours</li>
-                  <li>Leading a team of 5 engineers on onsite customer location for 4 months</li>
-                  <li>Assisted and supported in the launch of first Fisker Ocean in USA</li>
-                  <li>Debugged and resolved ADAS related issues on customer cars</li>
-                  <li>Calibrated cameras and radars on 100+ vehicles </li>
-                  <li>Perform features testing and made sure everything is working properly before delivering the cars to the customers</li>
-                  <li>Visited the first 10 VIP customers and demonstrated the working of the autonomous features of the cars</li>
-                  <li>Work with the Software, Features, and Application teams to obtain even better results with the autonomous features</li>
-                  <li>Assist building Autonomous Parking features for Rivian and Fisker vehicles</li>
-                  <li>Perform system level testing on the Ultrasonic Sensors</li>
-                  <li>Work with the software team to configure the sensors in order to get optimal results</li>
-                  <li>Collect lab and in-vehicle data and analyze it</li>
-                  <li>Configure the radar modules to obtain the desired SNR values</li>
-                </ul>
-              </div>
-
-              <div class="resume-item">
-                <h4>Magna Electronics</h4>
-                <h5>May 2021 - Aug 2021</h5><h5>Jan 2022 - Apr 2022</h5>
-                <h4>Intern – Functional Safety and Cybersecurity</h4>
-                <ul>
-                  <li>Worked with Vultara software to understand the threat models in a system of components in a car for Fisker</li>
-                  <li>Worked towards understanding the working of the ADAS modules including front camera, surround view camera, and radar in accordance with the ISO 26262 standard</li>
-                  <li>Learned the basics of cryptography and how different types of cryptography protect the data and communication</li>
-                  <li>Learned how private keys and public keys are used to secure the ECU-module communication</li>
-                  <li>Documented the lessons learned from past Toyota project to ensure all the steps are clear and followed correctly</li>
-                </ul>
-              </div>
-
-              <div class="resume-item">
-                <h4>National Science Foundation (NSF-REU)</h4>
-                <h5>May 2020 - Present</h5>
-                <h4>Research Experience for Undergraduates</h4>
-                <ul>
-                  <li>Constructed setup that includes 3 components (audio amplifier, laser current driver, and laser diode), modulating signals into a laser beam that fires into smart devices’ microphones</li>
-                  <li>Audio injected laser attacks on Google Home Mini & Alexa–Echo Dot which were cross checked using oscilloscope</li>
-                  <li>Build the Google AIY Voice Hat using raspberry pi and collected the data for wavelet decomposition</li>
-                </ul>
-              </div>
-
-              <div class="resume-item">
-                <h4>University of Michigan – CECS Researcher</h4>
-                <h5>May 2019 - Present</h5>
-                <h4>Research Assistant</h4>
-                <ul>
-                  <li>Executed physical fingerprinting of ultrasonic sensors of a Ford Fusion using Gaussian Naïve Bayes Classification</li>
-                  <li>Collected data from the sensors in a controlled environment and perform tests using Machine Learning</li>
-                  <li>Developed a unique algorithm to protect the data from any foreign attack which checks the authenticity of the signal</li>
-                </ul>
-              </div>
-
-            </div>
-          </div>
-          <div class="text-center">
-            <h4>Download Resume - <a href="assets/img/RESUME - Dhimant Khuttan.pdf" target="_blank" download="RESUME-Dhimant Khuttan.pdf" >click here</a></h4>
-          </div>
+      <article class="pub">
+        <div class="thumb lock"><img src="img/laser.webp" alt="Laser injection setup" loading="lazy"></div>
+        <div>
+          <h3>Protecting Voice-Controlled Devices against LASER Injection Attacks</h3>
+          <div class="authors">H. Ali, <b>D. Khuttan</b>, R. Refat, H. Malik</div>
+          <span class="venue">IEEE WIFS 2023</span>
+          <div class="plinks"><a href="https://wifs2023.fau.de/">[venue]</a></div>
         </div>
-      </section>
-      <!-- End Resume Section -->
+      </article>
 
-      <!-- ======= Publication Section ======= -->
-      <section id="publication" class="publication">
-        <div class="container">
-          <div class="section-title">
-            <h2>Publications</h2>
-          </div>
-            <div data-aos="fade-up">
-              <ul>
-                <li>H. Ali, D. Khuttan, R. Refat, and H. Malik, “Protecting Voice-Controlled Devices against LASER Injection Attacks”, IEEE Workshop on Information Forensics and Security (WIFS), Dec 2023 – <b>Accepted and will present at the conference</b>
-                  <ul>
-                    <li><a href="https://wifs2023.fau.de/" target="_blank">IEEE WIFS 2023</a></li>
-                      <p> </p>
-                  </ul>
-                </li>
-                <li>E. Cheek, D. Khuttan, R. Changalvala and H. Malik, "Physical Fingerprinting of Ultrasonic Sensors and Applications to Sensor Security," 2020 IEEE 6th International Conference on Dependability in Sensor, Cloud and Big Data Systems and Application (DependSys), 2020, pp. 65-72, doi: 10.1109/DependSys51298.2020.00018.
-                  <ul>
-                    <li><a href="https://ieeexplore.ieee.org/abstract/document/9356417" target="_blank">IEEE Paper</a></li>
-                      <p> </p>
-                    <li><a href="https://www.nsf.gov/awardsearch/showAward?AWD_ID=1816019" target="_blank">NSF Award</a></li>
-                  </ul>
-                </li>
-              </ul>
-            </div>
+      <article class="pub">
+        <div class="thumb lock"><img src="img/uss.webp" alt="Ultrasonic sensor fingerprinting" loading="lazy"></div>
+        <div>
+          <h3>Physical Fingerprinting of Ultrasonic Sensors and Applications to Sensor Security</h3>
+          <div class="authors">E. Cheek, <b>D. Khuttan</b>, R. Changalvala, H. Malik</div>
+          <span class="venue">IEEE DependSys 2020</span>
+          <div class="plinks"><a href="https://ieeexplore.ieee.org/abstract/document/9356417">[paper]</a><a href="https://www.nsf.gov/awardsearch/showAward?AWD_ID=1816019">[nsf award]</a></div>
         </div>
-      </section>
+      </article>
+    </section>
 
-      <!-- ======= Research Project Section ======= -->
-      <section id="projects">
-        <div class="container">
-          <div class="section-title">
-            <h2>Research Projects</h2>
+    <!-- ===== talks ===== -->
+    <section id="talks">
+      <div class="sec-head"><span class="num">04</span><h2>Talks</h2><span class="topic">/dk/talks</span></div>
+
+      <!-- Featured talk: swap img/me.webp for your Stanford talk photo (both <img> tags) -->
+      <figure class="featured">
+        <button class="shot" data-full="img/me.webp" data-cap="Invited talk · Stanford University · 2026.10">
+          <img src="img/me.webp" alt="Dhimant presenting at Stanford" loading="lazy">
+          <img class="ir" src="img/me.webp" alt="" aria-hidden="true" loading="lazy">
+          <span class="cap">Stanford, CA · 2026.10 · <b>invited talk</b></span>
+          <span class="mode"></span>
+        </button>
+        <h3>Placeholder: Multi-modal Gaussian Splatting for Multi-Robot Teams</h3>
+        <p>Invited lab presentation, [Lab name], Stanford University. Hosted by [Prof. Name]. <!-- TODO --></p>
+      </figure>
+
+      <ol class="talks">
+        <li class="talk upcoming">
+          <time>2027.02</time>
+          <div>
+            <span class="badge soon">upcoming</span><span class="badge">symposium</span>
+            <h3>Placeholder: Upcoming Symposium Talk Title</h3>
+            <div class="where">[Symposium name]<span class="loc">City, ST</span></div>
           </div>
-          <div class="row justify-content-center align-items-center odd-row">
-            <div class="col-lg-6 col-md-12 p-3" data-aos="fade-right">
-              <div class="project-slider-container">
-                <main class="swiper gallery gallery-1">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/1.webp" />
-                      </div>
-                      <div class="active-slide-text">Setup</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/2.png" />
-                      </div>
-                      <div class="active-slide-text">Power Spectrum</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/22.jpg" />
-                      </div>
-                      <div class="active-slide-text">USS Circuit</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/33.jpg" />
-                      </div>
-                      <div class="active-slide-text">Echo Meter</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/3.png" />
-                      </div>
-                      <div class="active-slide-text">Energy Distribution</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/44.jpg" />
-                      </div>
-                      <div class="active-slide-text">Distance Calc</div>
-                    </div>
-                  </div>
-                  <!-- Add Arrows -->
-                  <div
-                    title="next"
-                    class="swiper-button-next swiper-button-white swiper-button-next-1"
-                  ></div>
-                  <div
-                    title="prev"
-                    class="swiper-button-prev swiper-button-white swiper-button-prev-1"
-                  ></div>
-                </main>
-
-                <!-- thumbs -->
-                <nav class="swiper gallery-thumbs gallery-thumbs-1">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/USS/1.png" />
-                      <div>Setup</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/2.png" />
-                      </div>
-                      <div>Power Spectrum</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/22.jpg" />
-                      </div>
-                      <div>USS Circuit</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/33.jpg" />
-                      </div>
-                      <div>Echo Meter</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/3.png" />
-                      </div>
-                      <div>Energy Distribution</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/USS/44.jpg" />
-                      </div>
-                      <div>Distance Calc</div>
-                    </div>
-                  </div>
-                </nav>
-              </div>
-            </div>
-            <div class="col-lg-6 col-md-12 p-3 text-justify" data-aos="fade-left">
-              <h2>
-                Physical Fingerprinting of Ultrasonic Sensors and Applications
-                to Sensor Security
-              </h2>
-              <p class="justify-text">
-                <a href="https://ieeexplore.ieee.org/abstract/document/9356417" target="_blank">IEEE Paper</a>
-                <p></P>
-                <a href="https://www.nsf.gov/awardsearch/showAward?AWD_ID=1816019" target="_blank">NSF Award</a>
-                <p></P>
-                As the market for autonomous vehicles advances, a need for
-                robust safety protocols also increases. Autonomous vehicles rely
-                on sensors to understand their operating environment. Active
-                sensors such as camera, LiDAR, ultrasonic, and radar are
-                vulnerable to physical channel attacks. One way to counter these
-                attacks is to pattern match the sensor data with its own unique
-                physical distortions, commonly referred to as a fingerprint.
-                This fingerprint exists because of how the sensor was
-                manufactured, and it can be used to determine the transmitting
-                sensor from the received waveform. In this paper, using an
-                ultrasonic sensor, we establish that there exists a specific
-                distortion profile in the transmitted waveform called physical
-                fingerprint that can be attributed to their intrinsic
-                characteristics. We propose a joint time-frequency
-                analysis-based framework for ultrasonic sensor fingerprint
-                extraction and use it as a feature to train a Naive Bayes
-                classifier. The trained model is used for transmitter
-                identification from the received physical waveform.
-              </p>
-            </div>
+          <div class="thumb">+ photo</div>
+        </li>
+        <li class="talk">
+          <time>2026.10</time>
+          <div>
+            <span class="badge invited">invited</span>
+            <h3>Placeholder: Multi-modal Gaussian Splatting for Multi-Robot Teams</h3>
+            <div class="where">[Lab name], Stanford University<span class="loc">Stanford, CA</span></div>
+            <div class="plinks"><a href="#">[slides]</a><a href="#">[video]</a></div>
           </div>
-          <div class="row justify-content-center align-items-center even-row">
-            <div class="col-lg-6 col-md-12 p-3 text-justify" data-aos="fade-right">
-              <h2>
-                Protecting Voice-Controlled Devices against LASER Injection
-                Attacks
-              </h2>
-              <p class="justify-text">As the popularity of smart assistant devices is increasing in the market, the threats to these devices are going up too. People tend to buy and connect all the smart devices around their houses so that everything is convinient to operate. For example, you can connect your garage door to the Google Assistant or Alexa and just give voice commands to your Google Home or Amazon Echo dot to open and close the garage door. In a paper from the University of Michigan research group, they were able to give commands to these smart assistant devices through injecting voice signals into a laser and firing this laser to the MEMS microphone of the mentioned devices.</p>
-              <p class="justify-text">In our research, we managed defend this injection attack to the smart devices by introducing a system which can detect the attack. These smart assistant devices are observed to have atleaset 2 MEMS microphone. Using raspberry  pi and Google AIY Voice Hat kit, we were able to build a replica of a Google Home. This helped us get access to the individual channels for the microphones. We collected data through each channel and introduced a real time detection system which give out the difference between the signals gathered by each channel. The reasoning behind this is that if you are talking normally to the assistant, every microphone will have almost similar signals whereas if there is a laser attack, the signal in that particalular channel will be way different form the others, thus a laser attack is detected.</p>
-            </div>
-            <div class="col-lg-6 col-md-12 p-3" data-aos="fade-left">
-              <div class="project-slider-container">
-                <main class="swiper gallery gallery-2">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Laser/1.jpg" />
-                      </div>
-                      <div class="active-slide-text">Setup</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Laser/2.png" />
-                      </div>
-                      <div class="active-slide-text">Detection Passed</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img src="assets/img/Laser/3.png" />
-                      </div>
-                      <div class="active-slide-text">Detection Failed</div>
-                    </div>
-                  </div>
-                  <!-- Add Arrows -->
-                  <div
-                    title="next"
-                    class="swiper-button-next swiper-button-white swiper-button-next-2"
-                  ></div>
-                  <div
-                    title="prev"
-                    class="swiper-button-prev swiper-button-white swiper-button-prev-2"
-                  ></div>
-                </main>
-
-                <!-- thumbs -->
-                <nav class="swiper gallery-thumbs gallery-thumbs-2">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide">
-                      <img loading="lazy" src="assets/img/Laser/1.jpg" />
-                      <div>Setup</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy" src="assets/img/Laser/2.png" />
-                      </div>
-                      <div>Detection Passed</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Laser/3.png" />
-                      <div>Detection Failed</div>
-                    </div>
-                  </div>
-                </nav>
-              </div>
-            </div>
+          <button class="thumb" data-full="img/me.webp" data-cap="Invited talk · Stanford University · 2026.10"><img src="img/me.webp" alt="Dhimant presenting at Stanford" loading="lazy"></button>
+        </li>
+        <li class="talk">
+          <time>2026.04</time>
+          <div>
+            <span class="badge">symposium</span>
+            <h3>Placeholder: Symposium Talk Title</h3>
+            <div class="where">[Symposium name]<span class="loc">Santa Cruz, CA</span></div>
+            <div class="plinks"><a href="#">[slides]</a><a href="#">[poster]</a></div>
           </div>
-        </div>
-      </section>
-      <!-- End Project Section -->
+          <div class="thumb">+ photo</div>
+        </li>
+      </ol>
 
-      <!-- ======= Hobby Project Section ======= -->
-      <section id="hobby-projects">
-        <div class="container">
-          <div class="section-title">
-            <h2>Hobby Projects</h2>
+      <dialog class="lightbox" id="lightbox">
+        <img alt="">
+        <p></p>
+      </dialog>
+      <!-- ironbow false-colour filter used by the featured photo -->
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <filter id="ironbow" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/>
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues="0 .27 .78 1 1 1"/>
+            <feFuncG type="table" tableValues="0 0 .12 .51 .9 1"/>
+            <feFuncB type="table" tableValues=".05 .51 .35 0 .47 .92"/>
+          </feComponentTransfer>
+        </filter>
+      </svg>
+    </section>
+
+    <!-- ===== projects ===== -->
+    <section id="projects">
+      <div class="sec-head"><span class="num">05</span><h2>Projects</h2><span class="topic">/dk/projects</span></div>
+      <div class="projects">
+        <a class="card" href="#" style="border-bottom:1px solid var(--line)">
+          <div class="lock"><img src="img/drone.webp" alt="FPV quadcopter" loading="lazy"></div>
+          <div class="body">
+            <div class="meta">Hobby · Hardware</div>
+            <h3>FPV Quadcopter Drone</h3>
+            <p>Custom-built FPV quadcopter: frame, flight controller tuning and video link.</p>
           </div>
-          <div class="row justify-content-center odd-row">
-            <div class="col-lg-6 col-md-12 p-3" data-aos="fade-right">
-              <!-- <div class=" ">
-              
-            </div> -->
-              <div class="project-slider-container">
-                <main class="swiper gallery gallery-3">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/1.jpg" />
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/2.jpg" />
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/3.jpg" />
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/4.jpg" />
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/5.jpg" />
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/6.jpg" />
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/7.jpg" />
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/8.jpg" />
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/9.jpg" />
-                      </div>
-                    </div>
-                  </div>
-                  <!-- Add Arrows -->
-                  <div
-                    title="next"
-                    class="swiper-button-next swiper-button-white swiper-button-next-3"
-                  ></div>
-                  <div
-                    title="prev"
-                    class="swiper-button-prev swiper-button-white swiper-button-prev-3"
-                  ></div>
-                </main>
-
-                <!-- thumbs -->
-                <nav class="swiper gallery-thumbs gallery-thumbs-3">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/1.jpg" />
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/2.jpg" />
-                      </div>
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/3.jpg" />
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/4.jpg" />
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/5.jpg" />
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/6.jpg" />
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/7.jpg" />
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/8.jpg" />
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/9.jpg" />
-                    </div>
-                  </div>
-                </nav>
-              </div>
-              <div class="project-slider-container">
-                <main class="swiper gallery gallery-4">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <iframe src="https://drive.google.com/file/d/1QQcHRmvjVny_4cWAzfn3BQqiqNe1Aj2c/preview" width="640" height="480" allow="autoplay"></iframe>
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <iframe src="https://drive.google.com/file/d/1OlbSxKEo_F-qPF_K5BYo0Yaq1QsbSMPK/preview" width="640" height="480" allow="autoplay"></iframe>
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <iframe src="https://drive.google.com/file/d/1GAsRxp5tElBbBJQNwkfkCkOYgyKm5TIK/preview" width="640" height="480" allow="autoplay"></iframe>
-                      </div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <iframe src="https://drive.google.com/file/d/1S-Hl5vL2WX9StsgutGiJ2tUXSCNAZgfs/preview" width="640" height="480" allow="autoplay"></iframe>
-                      </div>
-                    </div>
-                  </div>
-                  <!-- Add Arrows -->
-                  <div
-                    title="next"
-                    class="swiper-button-next swiper-button-white swiper-button-next-4"
-                  ></div>
-                  <div
-                    title="prev"
-                    class="swiper-button-prev swiper-button-white swiper-button-prev-4"
-                  ></div>
-                </main>
-
-                <!-- thumbs -->
-                <nav class="swiper gallery-thumbs gallery-thumbs-4">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/V0T.png" />
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Drone/V1T.png" />
-                      </div>
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/V2T.png" />
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Drone/V3T.png" />
-                    </div>
-                  </div>
-                </nav>
-              </div>
-            </div>
-            <div class="col-lg-6 col-md-12 p-3 text-justify" data-aos="fade-left">
-              <h2>FPV Quadcopter Drone</h2>
-              <p>
-                A drone can be used in a lot of important fields around the
-                world. To list some of the growing fields in the industry:
-              </p>
-              <p></p>
-              <ul>
-                <li>Security</li>
-                <li>Surveillance</li>
-                <li>Infrastructure Inspection</li>
-                <li>Rescue missions</li>
-                <li>Product delivery</li>
-              </ul>
-              <p class="justify-text">
-                Analyzing these fields, I came up with an idea of building an
-                FPV drone. Here is a list of some unique ideas I considered for
-                the quadcopter
-              </p>
-              <ul>
-                <li>
-                  Taking advantage of the rise in the Virtual Reality (VR)
-                  technology, I decided to give an extra edge tech to my
-                  quadcopter. I programmed and calibrated a FPV camera to the
-                  drone, for which the live video feed can be seen in the FPV
-                  goggles worn by the pilot. This helps the pilot to get a clear
-                  picture of what the drone is seeing and helps the pilot to
-                  maneuver through the obstacles even better giving the
-                  quadcopter even better accessibility to the crowded places
-                </li>
-                <li>
-                  Connected and programmed a GPS module to the flight controller
-                  to track the location of the drone in case it loses the
-                  connection with the transmitter
-                </li>
-                <li>Used a 5" arm carbon fiber frame for durability</li>
-                <li>
-                  Brushless motors with high torque for better thrust; thus more
-                  power to the drone
-                </li>
-                <li>
-                  Soldered all 4 motors to a 4in1 Electronic Speed Control (ESC)
-                  module for weight reduction and more space on the frame
-                </li>
-                <li>
-                  Dedicated transmitter for first person video view of the
-                  camera and receiver for the signals from the controller for
-                  flight instructions
-                </li>
-                <li>
-                  Used BetaFlight software to calibrate and configure all the
-                  parameters which like yaw, roll, pitch angles for a smoother
-                  time of flight for the drone
-                </li>
-              </ul>
-              <p>
-                My future plan is to add autonomous features to this quadcopter:
-                <ul>
-                  <li>Human Tracking: Use computer vision to detect objects from a certain height and be able to track the pilot (human)</li>
-                  <li>Package Delivery: Be able to give coordinates to the drone so that it can autonomously deliver light weight packages to place of those coordinates</li>
-                </ul>
-              </p>
-            </div>
+        </a>
+        <a class="card" href="#" style="border-bottom:1px solid var(--line)">
+          <div class="lock"><img src="img/sd.webp" alt="Senior design project" loading="lazy"></div>
+          <div class="body">
+            <div class="meta">Undergrad · Senior Design</div>
+            <h3>Senior Design Project</h3>
+            <p>Placeholder description. <!-- TODO --></p>
           </div>
-        </div>
-      </section>
+        </a>
+      </div>
+    </section>
 
-      <!-- ======= School Project Section ======= -->
-      <section id="school-projects">
-        <div class="container">
-          <div class="section-title">
-            <h2>School Projects</h2>
-          </div>
-          <div class="row justify-content-center align-items-center odd-row">
-            <div class="col-lg-6 col-md-12 p-3" data-aos="fade-right">
+  </main>
 
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Dhimant Khuttan</span>
+      <span>LAST_UPDATE 2026.11.30 · SYS NOMINAL</span>
+    </div>
+  </footer>
 
-              <div class="project-slider-container">
-                <main class="swiper gallery gallery-5">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/1.jpg" />
-                      </div>
-                      <div class="active-slide-text">Poster</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/2.png" />
-                      </div>
-                      <div class="active-slide-text">Localization</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/3.png" />
-                      </div>
-                      <div class="active-slide-text">Face Detection</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/4.png" />
-                      </div>
-                      <div class="active-slide-text">Omron Robot API</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/5.jpg" />
-                      </div>
-                      <div class="active-slide-text">System Layout</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/6.png" />
-                      </div>
-                      <div class="active-slide-text">Omron LD250</div>
-                    </div>
-                    
-                  </div>
-                  <!-- Add Arrows -->
-                  <div
-                    title="next"
-                    class="swiper-button-next swiper-button-white swiper-button-next-5"
-                  ></div>
-                  <div
-                    title="prev"
-                    class="swiper-button-prev swiper-button-white swiper-button-prev-5"
-                  ></div>
-                </main>
+  <script>
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-                <!-- thumbs -->
-                <nav class="swiper gallery-thumbs gallery-thumbs-5">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/SD/1.jpg" />
-                      <div>Poster</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/2.png" />
-                      </div>
-                      <div>Localization</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/3.png" />
-                      </div>
-                      <div>Face Recognition</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/4.png" />
-                      </div>
-                      <div>Omron Robot API</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/5.jpg" />
-                      </div>
-                      <div>System Layout</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/6.png" />
-                      </div>
-                      <div>Omron LD250</div>
-                    </div>
-                    
-                  </div>
-                </nav>
-              </div>
+    // Status-bar clock
+    (() => {
+      const el = document.getElementById("clock");
+      const tick = () => { el.textContent = "UTC " + new Date().toISOString().slice(11, 19); };
+      tick(); setInterval(tick, 1000);
+    })();
 
+    // Talk photo lightbox
+    (() => {
+      const box = document.getElementById("lightbox"), img = box.querySelector("img"), cap = box.querySelector("p");
+      document.querySelectorAll("[data-full]").forEach(el => el.addEventListener("click", () => {
+        img.src = el.dataset.full; img.alt = el.dataset.cap || ""; cap.textContent = el.dataset.cap || "";
+        box.showModal();
+      }));
+      box.addEventListener("click", () => box.close());
+    })();
 
+    // Boot log typed above the name
+    (() => {
+      const el = document.getElementById("boot");
+      const lines = [
+        ["[ OK ]", " loading gaussian map .... 4.2M splats"],
+        ["[ OK ]", " fusing modalities .. rgb·thermal·lidar"],
+        ["[ OK ]", " fleet link up ....... 1 uav · 2 ugv"],
+        ["[ OK ]", " invited talk ...... stanford · 2026.10"],
+      ];
+      const render = (n, partial) => {
+        el.innerHTML = lines.slice(0, n).map(([a, b]) => `<span class="ok">${a}</span>${b}`).join("<br>") +
+          (partial !== undefined ? (n ? "<br>" : "") + `<span class="cursor">${partial}</span>` : "");
+      };
+      if (reduceMotion) { render(lines.length); return; }
+      let i = 0, j = 0;
+      const step = () => {
+        if (i >= lines.length) { render(lines.length, ""); return; }
+        const full = lines[i][0] + lines[i][1];
+        if (j <= full.length) { render(i, full.slice(0, j)); j += 2; setTimeout(step, 14); }
+        else { i++; j = 0; setTimeout(step, 160); }
+      };
+      step();
+    })();
 
-              <div class="project-slider-container">
-                <main class="swiper gallery gallery-6">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <iframe src="https://drive.google.com/file/d/1ixrsY8PTa1h_grE2yp9HbwzxmxeyIK9Z/preview" width="640" height="480" allow="autoplay"></iframe>
-                      </div>
-                      <div>Working Demo</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <iframe src="https://drive.google.com/file/d/165iPEF3dvmv4A1cB8rESHuO0ShQ98_fA/preview" width="640" height="480" allow="autoplay"></iframe>
-                      </div>
-                      <div>Integration with Raspberry Pi</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <iframe src="https://drive.google.com/file/d/1XAuXN3D_Z7BjjtRXNblGL5EmwJg-vp2q/preview" width="640" height="480" allow="autoplay"></iframe>
-                      </div>
-                      <div>Omron Robot API Serial Comm</div>
-                    </div>
-                  </div>
-                  <!-- Add Arrows -->
-                  <div
-                    title="next"
-                    class="swiper-button-next swiper-button-white swiper-button-next-6"
-                  ></div>
-                  <div
-                    title="prev"
-                    class="swiper-button-prev swiper-button-white swiper-button-prev-6"
-                  ></div>
-                </main>
+    // Hero scene: a rotating cloud of soft gaussians with three robots exploring it.
+    // Robots carry sensor cones, light up the splats they observe, and draw comm links.
+    // No libraries; pauses when offscreen.
+    (() => {
+      const cv = document.getElementById("splat");
+      const ctx = cv.getContext("2d");
+      const N = 900, pts = [];
+      const rnd = (a, b) => a + Math.random() * (b - a);
 
-                <!-- thumbs -->
-                <nav class="swiper gallery-thumbs gallery-thumbs-6">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/SD/V1T.png" />
-                      <div>Working Demo</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/SD/V2T.png" />
-                      </div>
-                      <div>Raspberry Pi</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/SD/V3T.png" />
-                      <div>Serial Comm</div>
-                    </div>
-                  </div>
-                </nav>
-              </div>
-              
+      // terrain-ish floor + a few "objects" (clusters) to feel like a scanned scene
+      for (let i = 0; i < N * 0.6; i++) {
+        const x = rnd(-1, 1), z = rnd(-1, 1);
+        pts.push({ x, z, y: -0.35 + 0.06 * Math.sin(x * 4) * Math.cos(z * 3), s: rnd(1, 2.4), h: 0, seen: 0, warm: 0, hit: 0,
+                   heat: 0.1 + 0.08 * (Math.sin(x * 5) * Math.cos(z * 4) + 1) });
+      }
+      const blobs = [[-0.5, -0.4, 0.22], [0.45, 0.3, 0.28], [0.1, -0.55, 0.15], [-0.35, 0.5, 0.18]];
+      for (const [bx, bz, r] of blobs) {
+        for (let i = 0; i < N * 0.1; i++) {
+          const t = rnd(0, Math.PI * 2), p = Math.acos(rnd(-1, 1)), rr = r * Math.cbrt(Math.random());
+          pts.push({ x: bx + rr * Math.sin(p) * Math.cos(t), z: bz + rr * Math.sin(p) * Math.sin(t),
+                     y: -0.35 + Math.abs(rr * Math.cos(p)) * 1.6, s: rnd(1.5, 3.2), h: 1, seen: 0, warm: 0, hit: 0,
+                     heat: 0.45 + 0.5 * (1 - rr / r) });
+        }
+      }
+      document.getElementById("ng").textContent = pts.length.toLocaleString();
 
-            </div>
-            <div class="col-lg-6 col-md-12 p-3 text-justify" data-aos="fade-left">
-              <h2>
-                Capstone Project: Follower Bot
-              </h2>
-              <p class="justify-text">
-                To help elderly and disable people by providing them with a fully functional robot that can help by following them to a set of locations. The robot will be semi-autonomous that upon instruction, will follow the owner. In addition, the person with different disabilities will be able to communicate with the robot through various means</p>
-              <h4>Robot: Omron LD 250</h4>
-              <p class="justify-text">In addition to its heavy-duty structure that carries unwieldy items traditionally transported in human-operated carts, the LD-250 takes advantage of several Omron technologies that improve performance, such as the High Accuracy Positioning System (HAPS), side lasers and the Acuity vision localization</p>
-              <h4>Authorization: Facial Recognition</h4>
-              <p class="justify-text">The first step that the robot is going to do is recognize the owner’s face. The camera provides the real time feed of the video of what robot is facing toward to the raspberry pi. The raspberry pi has a deep learning mode trained with a dataset of the owner’s face. The real time video feed extracts the facial features of the face in front of the camera. The robot will not even start moving until the pi recognizes the authorized face on the real time feed</p>
-              <h4>Authorization: Keypad Passcode</h4>
-              <p class="justify-text">To increase the level of security for the robot, passcode will act as a second layer of security after facial recognition. After the face of the owner is recognized and verified by the robot, a safe pin needs to be entered for the robot to start functioning and start following the person</p>
-              <h4>Primary Localization: ArUco Marker Detection</h4>
-              <p class="justify-text">The first system will recognize the specific ArUco Marker through the camera; if the ArUco Marker got smaller than a specific size, that means the person has moved farther so the robot will be commanded to move forward, and if the ArUco Marker is getting larger, then the specified size the robot will move backward. Also, if ArUco Marker is detected on right hand side then robot will move right side and if on left side then robot will move in left direction</p>
-              <h4>Secondary Localization: Detection through BLE rssi</h4>
-              <p class="justify-text">Two points "AB" are two BLE anchors respectively, and "C" is the point of tag/iPhone. "c" is the distance of two anchors, and through BLE rssi will estimate two lengths "a" and "b". 
-                Now that we know the distance between the three sides of the triangle, we can calculate the coordinates of point "C",If we set point "A" as the origin of the coordinate system (0,0), then we get point C (bcosα, bsinα)
-              </p>
-              <h4>Movement: Omron Robot API</h4>
-              <p class="justify-text">A Python API that handles sending commands and receiving data from the Omron robot. The commands are sent in Omron’s Advanced Robotics Command Language (ARCL) over a Telnet connection</p>
-            </div>
-          </div>
-          <div class="row justify-content-center align-items-center even-row" data-aos="fade-right">
-            <div class="col-lg-6 col-md-12 p-3 text-justify">
-              <h2>
-                Mars Rover
-              </h2>
-              <p class="justify-text">As an engineering project during my freshman year, we were asked to build a Mars Rover as a team and compete with the other teams’ rovers. The idea was to test our rovers on a huge test bed designed as a replica of Mars’ terrain. Described below is the competition setting:</p>
-              <p class="justify-text">We built an Arduino based Mars Rover as a means to design and test wheels that achieve traction on a simulated Mars surface. The vehicle was placed on multiple test beds switched on and with the back wheels touching the wall. Each rover was then timed until it touches the opposite wall with the front wheels. A successful solution was the fastest time and the least amount of wheel damage. Bonus points were awarded for any design that can also climb the most challenging test bed terrain. Each team receive the same chassis</p>
-              <p class="justify-text">My team's rover was amongst the fastest of over 30 teams and was selected to be presented at the Detroit Maker Faire 2019</p>
-            </div>
-            <div class="col-lg-6 col-md-12 p-3" data-aos="fade-left">
-              <div class="project-slider-container">
-                <main class="swiper gallery gallery-7">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Mars/1.jpg" />
-                      </div>
-                      <div class="active-slide-text">Debugging</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Mars/2.jpg" />
-                      </div>
-                      <div class="active-slide-text">Mars Rover</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Mars/3.jpg" />
-                      </div>
-                      <div class="active-slide-text">Mars Terrain</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Mars/4.jpg" />
-                      </div>
-                      <div class="active-slide-text">Team</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <iframe src="https://drive.google.com/file/d/1Vj4f6cjMipF0kUPwwLBgBW0EvKLNhzqz/preview" width="640" height="480" allow="autoplay"></iframe>
-                      </div>
-                      <div class="active-slide-text">Final Run# 1</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <iframe src="https://drive.google.com/file/d/1swLo8AgwSunMgxj14zh_To4sjP0g_9N7/preview" width="640" height="480" allow="autoplay"></iframe>
-                      </div>
-                      <div class="active-slide-text">Testing</div>
-                    </div>
-                    <div class="swiper-slide img-slide">
-                      <div class="swiper-zoom-container">
-                        <iframe src="https://drive.google.com/file/d/1x8_8IUeFIhlC2lG2pABA5FcE1rRynbv8/preview" width="640" height="480" allow="autoplay"></iframe>
-                      </div>
-                      <div class="active-slide-text">Final Run# 2</div>
-                    </div>
-                  </div>
-                  <!-- Add Arrows -->
-                  <div
-                    title="next"
-                    class="swiper-button-next swiper-button-white swiper-button-next-7"
-                  ></div>
-                  <div
-                    title="prev"
-                    class="swiper-button-prev swiper-button-white swiper-button-prev-7"
-                  ></div>
-                </main>
+      // one UAV flying a figure-eight overhead, two UGVs driving loops around the obstacles
+      const robots = [
+        { type: "uav", name: "UAV-1", ph: 0.8, sp: -0.26 },
+        { type: "ugv", name: "UGV-1", ph: 2.1, sp: 0.42 },
+        { type: "ugv", name: "UGV-2", ph: 4.2, sp: 0.49 },
+      ].map(r => ({ ...r, trail: [] }));
+      const GROUND = -0.33;
+      const path = (r, t) => {
+        const a = t * r.sp + r.ph;
+        if (r.type === "uav") return { x: 0.55 * Math.sin(a), z: 0.45 * Math.sin(2 * a), y: 0.14 + 0.02 * Math.sin(t * 2.3) };
+        return { x: 0.62 * Math.cos(a) + 0.15 * Math.sin(3 * a), z: 0.62 * Math.sin(a) * (0.8 + 0.1 * r.sp), y: -0.3 };
+      };
+      const FOV = 0.55, RANGE = 0.38, FOOT = 0.24, LIDAR_R = 0.55;
 
-                <!-- thumbs -->
-                <nav class="swiper gallery-thumbs gallery-thumbs-7">
-                  <div class="swiper-wrapper">
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Mars/1.jpg" />
-                      <div>Debugging</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <div class="swiper-zoom-container">
-                        <img loading="lazy"src="assets/img/Mars/2.jpg" />
-                      </div>
-                      <div>Mars Rover</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Mars/3.jpg" />
-                      <div>Mars Terrain</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="assets/img/Mars/4.jpg" />
-                      <div>Team</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="https://drive.google.com/thumbnail?id=1Vj4f6cjMipF0kUPwwLBgBW0EvKLNhzqz" />
-                      <div>Final Run# 1</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="https://drive.google.com/thumbnail?id=1swLo8AgwSunMgxj14zh_To4sjP0g_9N7" />
-                      <div>Testing</div>
-                    </div>
-                    <div class="swiper-slide">
-                      <img loading="lazy"src="https://drive.google.com/thumbnail?id=1x8_8IUeFIhlC2lG2pABA5FcE1rRynbv8" />
-                      <div>Final Run# 2</div>
-                    </div>
-                  </div>
-                </nav>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <!-- End Project Section -->
+      // sensor modalities: each re-renders the same gaussians
+      const IRONBOW = [[0, 0, 12], [70, 0, 130], [200, 30, 90], [255, 130, 0], [255, 230, 120], [255, 255, 235]];
+      const TURBO = [[50, 70, 230], [40, 200, 255], [60, 255, 160], [250, 230, 60], [255, 80, 70]];
+      const ramp = (stops, v) => {
+        v = Math.min(1, Math.max(0, v)) * (stops.length - 1);
+        const i = Math.min(stops.length - 2, Math.floor(v)), f = v - i;
+        return stops[i].map((c, k) => Math.round(c + (stops[i + 1][k] - c) * f)).join(",");
+      };
+      const MODES = ["rgb", "thermal", "lidar"];
+      let modeFrom = "rgb", modeTo = "rgb", wipe = 1, auto = !reduceMotion;
+      const modeLbl = document.getElementById("mode"), btns = document.querySelectorAll(".modes button");
+      const setMode = m => {
+        if (m === modeTo) return;
+        modeFrom = modeTo; modeTo = m; wipe = reduceMotion ? 1 : 0;
+        modeLbl.textContent = m.toUpperCase();
+        btns.forEach(b => b.setAttribute("aria-pressed", b.dataset.m === m));
+        if (reduceMotion) draw();
+      };
+      btns.forEach(b => b.addEventListener("click", () => { auto = false; setMode(b.dataset.m); }));
+      setInterval(() => { if (auto && running) setMode(MODES[(MODES.indexOf(modeTo) + 1) % MODES.length]); }, 5000);
 
-      <!-- ======= Contact Section ======= -->
-      <section id="contact" class="contact">
-        <div class="container" data-aos="fade-up">
-          <div class="section-title">
-            <h2>Contact</h2>
-            <p>
-              If you want to know more about any of my projects or experience please feel free to reach out to me! :) 
-            </p>
-          </div>
+      let W, H, dpr;
+      const resize = () => {
+        dpr = Math.min(devicePixelRatio || 1, 2);
+        W = cv.clientWidth; H = cv.clientHeight;
+        cv.width = W * dpr; cv.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize(); addEventListener("resize", resize);
 
-          <div class="row" data-aos="fade-in">
-            <div class="col-lg-5 d-flex align-items-stretch">
-              <div class="info">
-                <div class="address">
-                  <i class="bx bxl-linkedin"></i>
-                  <h4>Location:</h4>
-                  <p>Michigan, USA</p>
-                </div>
+      const project = (p, ang) => {
+        const c = Math.cos(ang), s = Math.sin(ang);
+        const x = p.x * c - p.z * s, z = p.x * s + p.z * c;
+        // tilt camera down
+        const y = p.y * 0.9 - z * 0.42, zz = z * 0.9 + p.y * 0.42 + 2.6;
+        const f = Math.min(W, H) * 1.55 / zz;
+        return { X: W / 2 + x * f, Y: H / 2 + y * -f - H * 0.04, d: zz, f };
+      };
 
-                <div class="email">
-                  <i class="bx bx-envelope"></i>
-                  <h4>Email:</h4>
-                  <p>dkhuttan@umich.edu</p>
-                </div>
+      // world-ish coordinate readout under the cursor
+      const cur = document.getElementById("cur");
+      cv.addEventListener("mousemove", e => {
+        const b = cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
+        const fx = (mx / W - 0.5) * 2, fz = (0.5 - my / H) * 2, sgn = v => (v >= 0 ? "+" : "") + v.toFixed(2);
+        cur.textContent = `X ${sgn(fx)}  Z ${sgn(fz)}`;
+      });
 
-                <div class="phone">
-                  <i class="bx bx-phone"></i>
-                  <h4>Call:</h4>
-                  <p><a href="tel:+13133949140">+13133949140</a></p>
-                </div>
-              </div>
-            </div>
+      const gizmo = ang => { // xyz axes, bottom-left
+        const o = { x: 0, y: 0, z: 0 }, L = 0.18;
+        const axes = [[{ x: L, y: 0, z: 0 }, "#ff5c6c", "x"], [{ x: 0, y: L, z: 0 }, "#3cffa0", "y"], [{ x: 0, y: 0, z: L }, "#4cc9f0", "z"]];
+        const base = project(o, ang), ox = 34 - base.X, oy = H - 62 - base.Y;
+        ctx.font = "9px JetBrains Mono, monospace";
+        for (const [a, col, lbl] of axes) {
+          const q = project(a, ang);
+          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(base.X + ox, base.Y + oy); ctx.lineTo(q.X + ox, q.Y + oy); ctx.stroke();
+          ctx.fillText(lbl, q.X + ox + 3, q.Y + oy + 3);
+        }
+      };
 
-            <div class="col-lg-7 mt-5 mt-lg-0 d-flex align-items-stretch">
-              <form
-                action="https://formspree.io/f/xjvzkeqn"
-                method="post"
-                role="form"
-                class="php-email-form"
-              >
-                <div class="row">
-                  <div class="form-group col-md-6">
-                    <label for="name">Your Name</label>
-                    <input
-                      type="text"
-                      name="name"
-                      class="form-control"
-                      id="name"
-                      required
-                    />
-                  </div>
-                  <div class="form-group col-md-6">
-                    <label for="name">Your Email</label>
-                    <input
-                      type="email"
-                      class="form-control"
-                      name="email"
-                      id="email"
-                      required
-                    />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label for="name">Subject</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    name="subject"
-                    id="subject"
-                    required
-                  />
-                </div>
-                <div class="form-group">
-                  <label for="name">Message</label>
-                  <textarea
-                    class="form-control"
-                    name="message"
-                    rows="10"
-                    required
-                  ></textarea>
-                </div>
-                <div class="my-3">
-                  <div class="loading">Loading</div>
-                  <div class="error-message"></div>
-                  <div class="sent-message">
-                    Your message has been sent. Thank you!
-                  </div>
-                </div>
-                <div class="text-center">
-                  <button type="submit">Send Message</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </section>
-      <!-- End Contact Section -->
-    </main>
-    <!-- End #main -->
+      let t = 0, frame = 0, running = true;
+      const fr = document.getElementById("fr");
+      const draw = () => {
+        ctx.clearRect(0, 0, W, H);
+        const ang = t * 0.12;
 
+        // robot poses + headings
+        const poses = robots.map(r => {
+          const p = path(r, t), n = path(r, t + 0.05);
+          return { r, p, hd: Math.atan2(n.z - p.z, n.x - p.x) };
+        });
 
-    <a
-      href="#"
-      class="back-to-top d-flex align-items-center justify-content-center"
-      ><i class='bx bx-up-arrow-alt'></i></a>
+        // mark splats inside any robot's sensor cone as observed
+        for (const q of pts) {
+          for (const { r, p, hd } of poses) {
+            const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+            if (r.type === "uav") { if (d < FOOT) q.seen = 1; continue; }
+            if (d < RANGE) {
+              let da = Math.atan2(dz, dx) - hd;
+              da = Math.atan2(Math.sin(da), Math.cos(da));
+              if (Math.abs(da) < FOV) q.seen = 1;
+            }
+          }
+          q.seen *= 0.985;
+          q.warm *= 0.97; q.hit *= 0.985;
+          for (const { r, p } of poses) {
+            const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+            if (d < 0.16) q.warm = Math.max(q.warm, 0.45 * (1 - d / 0.16));
+            if (r.type === "ugv" && d < LIDAR_R) {
+              let da = Math.atan2(dz, dx) - (t * 5 + r.ph);
+              da = Math.atan2(Math.sin(da), Math.cos(da));
+              if (Math.abs(da) < 0.12) q.hit = 1;
+            }
+          }
+        }
 
-    <!-- JS Files -->
-    <script src="assets/vendor/aos/aos.js"></script>
-    <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js" integrity="sha512-3J8teBiHrSyaaRBajZyIEtpDsXdPq1gsznKWIVb5CnorQuFhjWGhWe54z8YNnHHr7MZuExb9m5kvf964HiT1Sw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
-    <!-- Template Main JS File -->
-    <script src="assets/js/main.js"></script>
-  </body>
+        const proj = pts.map(p => ({ ...project(p, ang), p })).sort((a, b) => b.d - a.d);
+        if (wipe < 1) wipe = Math.min(1, wipe + 0.022);
+        const wx = wipe * W;
+        for (const q of proj) {
+          const m = q.X < wx ? modeTo : modeFrom, P = q.p;
+          if (m === "lidar") { // crisp returns colored by height; fresh hits flare
+            const sz = 1.4 + P.hit * 1.4;
+            ctx.fillStyle = `rgba(${ramp(TURBO, (P.y + 0.4) / 0.6)},${0.32 + 0.65 * P.hit})`;
+            ctx.fillRect(q.X - sz / 2, q.Y - sz / 2, sz, sz);
+            continue;
+          }
+          const rad = P.s * q.f * 0.0088;
+          let col, al;
+          if (m === "thermal") {
+            const h = Math.min(1, P.heat + P.warm);
+            col = ramp(IRONBOW, h); al = 0.3 + 0.55 * h;
+          } else {
+            const base = P.h ? [150, 200, 255] : [180, 190, 200], hot = [60, 255, 160], k = P.seen;
+            col = base.map((v, i) => Math.round(v + (hot[i] - v) * k)).join(",");
+            al = Math.max(0.08, 0.55 - (q.d - 2) * 0.25) + 0.25 * k;
+          }
+          const g = ctx.createRadialGradient(q.X, q.Y, 0, q.X, q.Y, rad);
+          g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(1, `rgba(${col},0)`);
+          ctx.fillStyle = g; ctx.fillRect(q.X - rad, q.Y - rad, rad * 2, rad * 2);
+        }
+        if (wipe > 0 && wipe < 1) { // sensor switch scan line
+          ctx.fillStyle = "rgba(60,255,160,0.9)"; ctx.shadowColor = "#3cffa0"; ctx.shadowBlur = 12;
+          ctx.fillRect(wx - 0.5, 0, 1, H); ctx.shadowBlur = 0;
+          ctx.fillStyle = "rgba(60,255,160,0.06)"; ctx.fillRect(wx - 40, 0, 40, H);
+        }
+
+        // comm links between robots
+        const sp = poses.map(({ p }) => project(p, ang));
+        ctx.setLineDash([3, 5]); ctx.lineDashOffset = -t * 20;
+        ctx.strokeStyle = "rgba(76,201,240,0.35)"; ctx.lineWidth = 1;
+        for (let i = 0; i < sp.length; i++) for (let j = i + 1; j < sp.length; j++) {
+          ctx.beginPath(); ctx.moveTo(sp[i].X, sp[i].Y); ctx.lineTo(sp[j].X, sp[j].Y); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        poses.forEach(({ r, p, hd }, i) => {
+          r.trail.push(p); if (r.trail.length > 60) r.trail.shift();
+          ctx.beginPath();
+          r.trail.forEach((tp, k) => { const q = project(tp, ang); k ? ctx.lineTo(q.X, q.Y) : ctx.moveTo(q.X, q.Y); });
+          ctx.strokeStyle = r.type === "uav" ? "rgba(76,201,240,0.3)" : "rgba(60,255,160,0.4)"; ctx.lineWidth = 1.2; ctx.stroke();
+
+          const q = sp[i];
+          const tip = project({ x: p.x + 0.06 * Math.cos(hd), y: p.y, z: p.z + 0.06 * Math.sin(hd) }, ang);
+          const th = Math.atan2(tip.Y - q.Y, tip.X - q.X); // screen-space heading
+          ctx.font = "9px JetBrains Mono, monospace";
+
+          if (modeTo === "thermal") { // engines/motors run hot
+            const hg = ctx.createRadialGradient(q.X, q.Y, 0, q.X, q.Y, 16);
+            hg.addColorStop(0, "rgba(255,240,180,0.55)"); hg.addColorStop(1, "rgba(255,120,0,0)");
+            ctx.fillStyle = hg; ctx.fillRect(q.X - 16, q.Y - 16, 32, 32);
+          }
+          if (modeTo === "lidar" && r.type === "ugv") { // range rings + spinning beam
+            ctx.strokeStyle = "rgba(76,201,240,0.16)"; ctx.lineWidth = 1;
+            for (const rr of [0.18, 0.36, LIDAR_R]) {
+              ctx.beginPath();
+              for (let k = 0; k <= 32; k++) {
+                const a = k / 32 * Math.PI * 2, f = project({ x: p.x + rr * Math.cos(a), y: p.y, z: p.z + rr * Math.sin(a) }, ang);
+                k ? ctx.lineTo(f.X, f.Y) : ctx.moveTo(f.X, f.Y);
+              }
+              ctx.stroke();
+            }
+            const ba = t * 5 + r.ph, be = project({ x: p.x + LIDAR_R * Math.cos(ba), y: p.y, z: p.z + LIDAR_R * Math.sin(ba) }, ang);
+            const bg = ctx.createLinearGradient(q.X, q.Y, be.X, be.Y);
+            bg.addColorStop(0, "rgba(60,255,160,0.7)"); bg.addColorStop(1, "rgba(60,255,160,0)");
+            ctx.strokeStyle = bg; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(q.X, q.Y); ctx.lineTo(be.X, be.Y); ctx.stroke();
+          }
+
+          if (r.type === "uav") {
+            // downward camera footprint on the ground + altitude line
+            const gq = project({ x: p.x, y: GROUND, z: p.z }, ang);
+            ctx.fillStyle = "rgba(76,201,240,0.06)"; ctx.strokeStyle = "rgba(76,201,240,0.3)"; ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let k = 0; k <= 24; k++) {
+              const a = k / 24 * Math.PI * 2, f = project({ x: p.x + FOOT * Math.cos(a), y: GROUND, z: p.z + FOOT * Math.sin(a) }, ang);
+              k ? ctx.lineTo(f.X, f.Y) : ctx.moveTo(f.X, f.Y);
+            }
+            ctx.fill(); ctx.stroke();
+            ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(q.X, q.Y); ctx.lineTo(gq.X, gq.Y); ctx.stroke(); ctx.setLineDash([]);
+
+            // quadrotor: X frame with spinning rotor blades
+            ctx.save(); ctx.translate(q.X, q.Y); ctx.rotate(th);
+            ctx.strokeStyle = "#4cc9f0"; ctx.shadowColor = "#4cc9f0"; ctx.shadowBlur = 8; ctx.lineWidth = 1.3;
+            for (let k = 0; k < 4; k++) {
+              const a = Math.PI / 4 + k * Math.PI / 2, ax = 8 * Math.cos(a), ay = 8 * Math.sin(a);
+              const spin = t * 40 * (k % 2 ? 1 : -1);
+              ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ax, ay); ctx.stroke();
+              ctx.beginPath(); ctx.arc(ax, ay, 4, spin, spin + 2); ctx.stroke();
+              ctx.beginPath(); ctx.arc(ax, ay, 4, spin + Math.PI, spin + Math.PI + 2); ctx.stroke();
+            }
+            ctx.fillStyle = "#4cc9f0"; ctx.fillRect(-2, -2, 4, 4);
+            ctx.restore();
+            ctx.fillStyle = "rgba(76,201,240,0.85)";
+            ctx.fillText(`${r.name} ALT ${(p.y - GROUND).toFixed(2)}`, q.X + 14, q.Y - 12);
+          } else {
+            // forward sensor cone
+            if (modeTo !== "lidar") {
+            const cone = [-FOV, 0, FOV].map(o => project({ x: p.x + RANGE * Math.cos(hd + o), y: p.y, z: p.z + RANGE * Math.sin(hd + o) }, ang));
+            const g = ctx.createRadialGradient(q.X, q.Y, 0, q.X, q.Y, Math.hypot(cone[1].X - q.X, cone[1].Y - q.Y));
+            g.addColorStop(0, "rgba(60,255,160,0.22)"); g.addColorStop(1, "rgba(60,255,160,0)");
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.moveTo(q.X, q.Y); cone.forEach(c => ctx.lineTo(c.X, c.Y)); ctx.closePath(); ctx.fill();
+            }
+
+            // ground robot: wheels, chassis, lidar puck
+            ctx.save(); ctx.translate(q.X, q.Y); ctx.rotate(th);
+            ctx.shadowColor = "#3cffa0"; ctx.shadowBlur = 8;
+            ctx.fillStyle = "rgba(60,255,160,0.7)";
+            for (const [wx, wy] of [[-6, -6], [2, -6], [-6, 4], [2, 4]]) ctx.fillRect(wx, wy, 4, 2);
+            ctx.fillStyle = "#0b0d10"; ctx.strokeStyle = "#3cffa0"; ctx.lineWidth = 1.3;
+            ctx.fillRect(-6, -3.5, 12, 7); ctx.strokeRect(-6, -3.5, 12, 7);
+            ctx.fillStyle = "#3cffa0"; ctx.fillRect(5, -2, 2, 4);
+            ctx.beginPath(); ctx.arc(-1, 0, 1.8, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            ctx.fillStyle = "rgba(60,255,160,0.8)";
+            ctx.fillText(r.name, q.X + 12, q.Y - 10);
+          }
+          ctx.shadowBlur = 0;
+        });
+
+        gizmo(ang);
+        fr.textContent = String(frame++).padStart(6, "0");
+      };
+      const loop = () => { if (!running) return; t += 1 / 60; draw(); requestAnimationFrame(loop); };
+
+      if (reduceMotion) { t = 3; for (let k = 0; k < 40; k++) { t += 0.05; draw(); } return; }
+      new IntersectionObserver(([e]) => {
+        const was = running; running = e.isIntersecting;
+        if (running && !was) loop();
+      }).observe(cv);
+      loop();
+    })();
+  </script>
+</body>
 </html>
